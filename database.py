@@ -90,3 +90,86 @@ def criar_tabelas():
     finally:
         if conn:
             conn.close()
+
+def autenticar_usuario(email, senha):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id_usuario, nome, login, perfil, senha FROM usuario WHERE login=? AND senha=?", (email, senha))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+    finally:
+        if conn:
+            conn.close()
+
+def obter_cursos_matriculados(id_aluno):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT c.id_curso, c.nome, c.descricao
+            FROM curso c
+            JOIN matricula m ON c.id_curso = m.id_curso
+            WHERE m.id_aluno = ?
+        """, (id_aluno,))
+        return cursor.fetchall()
+    except Error as e:
+        print(e)
+    finally:
+        if conn:
+            conn.close()
+
+def obter_notas(id_matricula):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT nota1, nota2, nota3, trab_final
+            FROM nota
+            WHERE id_matricula = ?
+        """, (id_matricula,))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+    finally:
+        if conn:
+            conn.close()
+
+def obter_media_e_situacao(id_matricula):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT nota1, nota2, nota3, trab_final
+            FROM nota
+            WHERE id_matricula = ?
+        """, (id_matricula,))
+        notas = cursor.fetchone()
+        if notas:
+            media = sum(n for n in notas if n is not None) / len([n for n in notas if n is not None])
+            situacao = 'Aprovado' if media >= 6 else 'Reprovado'
+            return media, situacao
+        return None, None
+    except Error as e:
+        print(e)
+    finally:
+        if conn:
+            conn.close()
+
+def obter_informacoes_curso_e_professor(id_curso):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT c.nome, c.descricao, p.nome
+            FROM curso c
+            JOIN professor p ON c.id_professor = p.id_professor
+            WHERE c.id_curso = ?
+        """, (id_curso,))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+    finally:
+        if conn:
+            conn.close()

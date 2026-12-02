@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Fourth Weather Educacional</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/login.css') }}">
+</head>s
+<body>
+    <main class="login-container">
+
+        <div class="login-card">
+
+            <h1>Bem-vindo!</h1>
+
+            <p class="subtitulo">
+                Fourth Weather Educacional
+            </p>
+
+            {% if erro %}
+                <div class="mensagem-erro">
+                    {{ erro }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+
+                <div class="campo">
+                    <label for="email">Login</label>
+
+                    <input
+                        type="text"
+                        id="email"
+                        name="email"
+                        placeholder="Digite seu login"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label for="senha">Senha</label>
+
+                    <input
+                        type="password"
+                        id="senha"
+                        name="senha"
+                        placeholder="Digite sua senha"
+                        required
+                    >
+                </div>
+
+                <button type="submit">
+                    Entrar
+                </button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>
