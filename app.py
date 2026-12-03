@@ -51,16 +51,34 @@ def tela_aluno():
 @app.route('/tela_professor', methods=['GET', 'POST'])
 def tela_professor():
     if session.get('perfil_usuario') != 'professor' : return redirect(url_for('login'))
+    cursos = Professor.listar_cursos(session.get('id_usuario'))
+    nome = session.get('nome_usuario')
+    return render_template('tela_inicial_professor.html', cursos = cursos, nome = nome)
 
-    return render_template('tela_inicial_professor.html')
+@app.route('/ver_curso', methods=['POST'])
+def ver_curso():
+    if session.get('perfil_usuario') != 'professor' : return redirect(url_for('login'))
+    nome = session.get('nome_usuario')
+    id_curso = request.form.get('id_curso')
 
+    if id_curso is None: return redirect(url_for('tela_professor'))
+
+    curso = Professor.buscar_curso(id_curso)
+
+    if curso.id_professor != session.get('id_usuario'): return "Você não tem permissão para acessar este curso.", 403
+
+    alunos = Professor.buscar_alunos(id_curso)
+
+    return render_template('tela_detalhes_curso.html', curso = curso, alunos = alunos, nome = nome)
 
 
 
 
 if __name__ == '__main__':
     criar_tabelas()
-    criar_cursos()
     criar_professores()
+    criar_alunos()
+    criar_cursos()
+    criar_matriculas()
     criar_usuarios_iniciais()
     app.run(debug=True)
