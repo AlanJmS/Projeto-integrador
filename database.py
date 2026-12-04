@@ -10,7 +10,6 @@ def conectar_bd():
         print(e)
     return None
 
-### Criando a tabela de usuários
 
 def autenticar_usuario(login, senha):
     conn = None
@@ -99,6 +98,8 @@ def criar_tabelas():
                                     UNIQUE (id_aluno, id_curso)
                                 );
                             """
+
+                            
         cursor = conn.cursor()
         cursor.executescript(sql_create_tables)
         conn.commit()
@@ -129,14 +130,14 @@ def buscando_alunos_por_curso(id_curso):
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.execute( ### Buscando os usuários do tipo aluno que estão matriculados no curso informado
-        """ SELECT u.id_usuario, u.nome, u.login, m.id_matricula, m.nota1, m.nota2, m.nota3, m.trab_final
-            FROM matricula m
-            INNER JOIN usuario u
-                ON m.id_aluno = u.id_usuario
-            WHERE m.id_curso = ?
-            AND u.perfil = 'aluno'
-            ORDER BY u.nome
-        """, (id_curso,))
+                    """ SELECT u.id_usuario, u.nome, u.login, m.id_matricula, m.nota1, m.nota2, m.nota3, m.trab_final
+                        FROM matricula m
+                        JOIN usuario u
+                            ON m.id_aluno = u.id_usuario
+                        WHERE m.id_curso = ?
+                        AND u.perfil = 'aluno'
+                        ORDER BY u.nome
+                    """, (id_curso,))
         alunos = cursor.fetchall()
         return alunos
     except Error as e:
@@ -147,6 +148,60 @@ def buscando_alunos_por_curso(id_curso):
             conn.close()  
 
 
+### Parte de aluno
+
+def buscando_cursos_de_um_aluno(id_aluno):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute(
+                    """
+                        SELECT c.id_curso, c.nome, c.descricao, c.dia, c.turno, c.carga_horaria, u.id_usuario
+                        FROM matricula m
+                        JOIN curso c
+                        ON m.id_curso = c.id_curso
+                        JOIN usuario u
+                        ON c.id_professor = u.id_usuario
+                        WHERE m.id_aluno = ?
+
+                    """, (id_aluno,))
+        cursos = cursor.fetchall()
+        return cursos
+    except Error as e:
+        print(e)
+        return []
+    finally:
+        if conn:
+            conn.close()
+
+def buscar_curso_do_aluno(id_aluno, id_curso):
+    conn = None
+
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute(
+                    """
+                        SELECT c.id_curso, c.nome, c.descricao, c.carga_horaria, c.dia, c.turno, u.nome, m.nota1, m.nota2, m.nota3, m.trab_final
+                        FROM matricula m
+                        JOIN curso c
+                        ON c.id_curso = m.id_curso
+                        JOIN usuario u
+                        ON c.id_professor = u.id_usuario
+                        WHERE m.id_aluno = ? AND c.id_curso = ?
+                    """, (id_aluno, id_curso))
+        curso = cursor.fetchone()
+        return curso
+
+    except Error as e:
+        print(e)
+        return None
+
+    finally:
+        if conn:
+            conn.close()
+
 ### Scripts de criação dos dados utilizados na aplicação
 
 ### Populando a tabela de cursos com os cursos informados na documentação
@@ -156,17 +211,17 @@ def criar_cursos():
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.executescript(
-            """ INSERT OR IGNORE INTO curso (nome, descricao, carga_horaria, dia, turno, id_professor) VALUES
-                    ('Desenvolvimento Web', 'Criação de sites e aplicações web utilizando HTML, CSS e JavaScript.', 80, 'segunda', 'noturno', 1),
-                    ('Programação em Python', 'Fundamentos da programação e desenvolvimento de aplicações utilizando Python.', 60, 'terca', 'noturno', 2),
-                    ('Banco de Dados', 'Modelagem, criação e manipulação de bancos de dados relacionais utilizando SQL.', 60, 'quarta', 'noturno', 3),
-                    ('Redes de Computadores', 'Fundamentos de redes, protocolos de comunicação e infraestrutura de redes.', 60, 'quinta', 'noturno', 4),
-                    ('Segurança da Informação', 'Conceitos de segurança digital, proteção de dados e boas práticas de segurança.', 60, 'sexta', 'noturno', 7),
-                    ('Inglês Instrumental para Tecnologia', 'Vocabulário técnico e interpretação de textos em inglês voltados à tecnologia.', 40, 'segunda', 'matutino', 7),
-                    ('Produção de Conteúdo Digital', 'Criação e edição de conteúdos digitais para diferentes plataformas.', 40, 'terca', 'matutino', 7),
-                    ('Desenvolvimento Mobile', 'Fundamentos da criação de aplicativos para dispositivos móveis.', 80, 'quarta', 'matutino', 8),
-                    ('Inteligência Artificial para Negócios', 'Aplicações de inteligência artificial na automação e nas atividades empresariais.', 40, 'quinta', 'matutino', 9)
-            """)
+                        """ INSERT OR IGNORE INTO curso (nome, descricao, carga_horaria, dia, turno, id_professor) VALUES
+                                ('Desenvolvimento Web', 'Criação de sites e aplicações web utilizando HTML, CSS e JavaScript.', 80, 'segunda', 'noturno', 1),
+                                ('Programação em Python', 'Fundamentos da programação e desenvolvimento de aplicações utilizando Python.', 60, 'terca', 'noturno', 2),
+                                ('Banco de Dados', 'Modelagem, criação e manipulação de bancos de dados relacionais utilizando SQL.', 60, 'quarta', 'noturno', 3),
+                                ('Redes de Computadores', 'Fundamentos de redes, protocolos de comunicação e infraestrutura de redes.', 60, 'quinta', 'noturno', 4),
+                                ('Segurança da Informação', 'Conceitos de segurança digital, proteção de dados e boas práticas de segurança.', 60, 'sexta', 'noturno', 7),
+                                ('Inglês Instrumental para Tecnologia', 'Vocabulário técnico e interpretação de textos em inglês voltados à tecnologia.', 40, 'segunda', 'matutino', 7),
+                                ('Produção de Conteúdo Digital', 'Criação e edição de conteúdos digitais para diferentes plataformas.', 40, 'terca', 'matutino', 7),
+                                ('Desenvolvimento Mobile', 'Fundamentos da criação de aplicativos para dispositivos móveis.', 80, 'quarta', 'matutino', 8),
+                                ('Inteligência Artificial para Negócios', 'Aplicações de inteligência artificial na automação e nas atividades empresariais.', 40, 'quinta', 'matutino', 9)
+                        """)
         conn.commit()
     except Error as e:
         print(e)
@@ -181,17 +236,17 @@ def criar_professores():
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.executescript(
-            """ INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES
-                    ('Carlos Henrique', 'carlos@prof.com', 'senha123', 'professor'),
-                    ('Mariana Alves', 'mariana@prof.com', 'senha123', 'professor'),
-                    ('Rafael Costa', 'rafael@prof.com', 'senha123', 'professor'),
-                    ('Juliana Martins', 'juliana@prof.com', 'senha123', 'professor'),
-                    ('Felipe Rodrigues', 'felipe@prof.com', 'senha123', 'professor'),
-                    ('Ana Beatriz', 'ana@prof.com', 'senha123', 'professor'),
-                    ('Lucas Ferreira', 'lucas@prof.com', 'senha123', 'professor'),
-                    ('Camila Oliveira', 'camila@prof.com', 'senha123', 'professor'),
-                    ('Gabriel Santos', 'gabriel@prof.com', 'senha123', 'professor');
-            """)
+                        """ INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES
+                                ('Carlos Henrique', 'carlos@prof.com', 'senha123', 'professor'),
+                                ('Mariana Alves', 'mariana@prof.com', 'senha123', 'professor'),
+                                ('Rafael Costa', 'rafael@prof.com', 'senha123', 'professor'),
+                                ('Juliana Martins', 'juliana@prof.com', 'senha123', 'professor'),
+                                ('Felipe Rodrigues', 'felipe@prof.com', 'senha123', 'professor'),
+                                ('Ana Beatriz', 'ana@prof.com', 'senha123', 'professor'),
+                                ('Lucas Ferreira', 'lucas@prof.com', 'senha123', 'professor'),
+                                ('Camila Oliveira', 'camila@prof.com', 'senha123', 'professor'),
+                                ('Gabriel Santos', 'gabriel@prof.com', 'senha123', 'professor');
+                        """)
         conn.commit()
     except Error as e:
         print(e)
@@ -206,21 +261,21 @@ def criar_alunos():
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.executescript(
-            """ INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES
-                    ('Ana Beatriz Silva',          'ana.silva@aluno.com',          'senha123', 'aluno'),
-                    ('Bruno Henrique Souza',       'bruno.souza@aluno.com',        'senha123', 'aluno'),
-                    ('Carla Mendes Oliveira',      'carla.oliveira@aluno.com',     'senha123', 'aluno'),
-                    ('Daniel Ferreira Lima',       'daniel.lima@aluno.com',        'senha123', 'aluno'),
-                    ('Eduarda Santos Costa',       'eduarda.costa@aluno.com',      'senha123', 'aluno'),
-                    ('Felipe Almeida Rocha',       'felipe.rocha@aluno.com',       'senha123', 'aluno'),
-                    ('Gabriela Nunes Pereira',     'gabriela.pereira@aluno.com',   'senha123', 'aluno'),
-                    ('Henrique Barbosa Alves',     'henrique.alves@aluno.com',     'senha123', 'aluno'),
-                    ('Isabela Ribeiro Martins',    'isabela.martins@aluno.com',    'senha123', 'aluno'),
-                    ('João Pedro Cardoso',         'joao.cardoso@aluno.com',       'senha123', 'aluno'),
-                    ('Karina Lopes Araújo',        'karina.araujo@aluno.com',      'senha123', 'aluno'),
-                    ('Leonardo Gomes Freitas',     'leonardo.freitas@aluno.com',   'senha123', 'aluno'),
-                    ('Mariana Castro Dias',        'mariana.dias@aluno.com',       'senha123', 'aluno')
-            """)
+                        """ INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES
+                                ('Ana Beatriz Silva',          'ana.silva@aluno.com',          'senha123', 'aluno'),
+                                ('Bruno Henrique Souza',       'bruno.souza@aluno.com',        'senha123', 'aluno'),
+                                ('Carla Mendes Oliveira',      'carla.oliveira@aluno.com',     'senha123', 'aluno'),
+                                ('Daniel Ferreira Lima',       'daniel.lima@aluno.com',        'senha123', 'aluno'),
+                                ('Eduarda Santos Costa',       'eduarda.costa@aluno.com',      'senha123', 'aluno'),
+                                ('Felipe Almeida Rocha',       'felipe.rocha@aluno.com',       'senha123', 'aluno'),
+                                ('Gabriela Nunes Pereira',     'gabriela.pereira@aluno.com',   'senha123', 'aluno'),
+                                ('Henrique Barbosa Alves',     'henrique.alves@aluno.com',     'senha123', 'aluno'),
+                                ('Isabela Ribeiro Martins',    'isabela.martins@aluno.com',    'senha123', 'aluno'),
+                                ('João Pedro Cardoso',         'joao.cardoso@aluno.com',       'senha123', 'aluno'),
+                                ('Karina Lopes Araújo',        'karina.araujo@aluno.com',      'senha123', 'aluno'),
+                                ('Leonardo Gomes Freitas',     'leonardo.freitas@aluno.com',   'senha123', 'aluno'),
+                                ('Mariana Castro Dias',        'mariana.dias@aluno.com',       'senha123', 'aluno')
+                        """)
         conn.commit()
     except Error as e:
         print(e)
@@ -233,24 +288,28 @@ def criar_matriculas():
         conn = conectar_bd()
         cursor = conn.cursor()
 
-        cursor.executescript("""
-            INSERT OR IGNORE INTO matricula
-            (id_aluno, id_curso, nota1, nota2, nota3, trab_final)
-            VALUES
-                ((SELECT id_usuario FROM usuario WHERE login = 'ana.silva@aluno.com'), 6, 8.0, 7.5, 9.0, 8.5),
-                ((SELECT id_usuario FROM usuario WHERE login = 'bruno.souza@aluno.com'), 6, 9.0, 8.5, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'carla.oliveira@aluno.com'), 6, 7.5, NULL, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'daniel.lima@aluno.com'), 6, NULL, NULL, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'eduarda.costa@aluno.com'), 6, 8.0, 9.0, 8.5, 9.0),
-                ((SELECT id_usuario FROM usuario WHERE login = 'felipe.rocha@aluno.com'), 6, NULL, 7.5, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'gabriela.pereira@aluno.com'), 6, 9.0, 9.5, 10.0, 9.0),
-                ((SELECT id_usuario FROM usuario WHERE login = 'henrique.alves@aluno.com'), 6, NULL, NULL, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'isabela.martins@aluno.com'), 6, 8.5, NULL, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'joao.cardoso@aluno.com'), 6, 6.5, 7.0, 7.5, 8.0),
-                ((SELECT id_usuario FROM usuario WHERE login = 'karina.araujo@aluno.com'), 6, NULL, NULL, NULL, NULL),
-                ((SELECT id_usuario FROM usuario WHERE login = 'leonardo.freitas@aluno.com'), 6, 9.0, 9.0, 8.0, 9.0),
-                ((SELECT id_usuario FROM usuario WHERE login = 'mariana.dias@aluno.com'), 6, NULL, 6.5, NULL, NULL);
-        """)
+        cursor.executescript(
+                         """
+                            INSERT OR IGNORE INTO matricula
+                            (id_aluno, id_curso, nota1, nota2, nota3, trab_final)
+                            VALUES
+                                ((SELECT id_usuario FROM usuario WHERE login = 'ana.silva@aluno.com'), 6, 8.0, 7.5, 9.0, 8.5),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'bruno.souza@aluno.com'), 6, 9.0, 8.5, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'carla.oliveira@aluno.com'), 5, 10, 9, 8.75, 4),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'carla.oliveira@aluno.com'), 3, 2, 1, 8.75, 4),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'carla.oliveira@aluno.com'), 6, 7.5, 4, 7.25, 8),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'carla.oliveira@aluno.com'), 7, 7.5, NULL, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'daniel.lima@aluno.com'), 6, NULL, NULL, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'eduarda.costa@aluno.com'), 6, 8.0, 9.0, 8.5, 9.0),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'felipe.rocha@aluno.com'), 6, NULL, 7.5, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'gabriela.pereira@aluno.com'), 6, 9.0, 9.5, 10.0, 9.0),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'henrique.alves@aluno.com'), 6, NULL, NULL, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'isabela.martins@aluno.com'), 6, 8.5, NULL, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'joao.cardoso@aluno.com'), 6, 6.5, 7.0, 7.5, 8.0),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'karina.araujo@aluno.com'), 6, NULL, NULL, NULL, NULL),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'leonardo.freitas@aluno.com'), 6, 9.0, 9.0, 8.0, 9.0),
+                                ((SELECT id_usuario FROM usuario WHERE login = 'mariana.dias@aluno.com'), 6, NULL, 6.5, NULL, NULL);
+                        """)
         conn.commit()
 
     except Error as e:
