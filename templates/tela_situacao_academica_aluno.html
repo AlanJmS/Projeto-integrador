@@ -1,0 +1,65 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="container py-2">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Bem-vindo, {{ nome }}</h4>
+        <a href="{{ url_for('tela_aluno') }}" class="btn btn-secondary">
+            Voltar
+        </a>
+    </div>
+
+    <div class="card p-3 shadow-sm mb-4">
+
+        <h2>{{ curso[1] }}</h2>
+        <p>{{ curso[2] }}</p>
+
+        <p>Professor: {{ curso[6] }}</p>
+        <p>Carga horária: {{ curso[3] }} horas</p>
+        <p>Dia: {{ curso[4] }}</p>
+        <p>Turno: {{ curso[5] }}</p>
+
+        <hr>
+
+        <h4>Minhas notas</h4>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th>Nota 1</th>
+                        <th>Nota 2</th>
+                        <th>Nota 3</th>
+                        <th>Trabalho final</th>
+                        <th>Média Final</th>
+                        <th>Situação</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="text-center">
+                        <td>{{ curso[7] if curso[7] is not none else '-' }}</td>
+                        <td>{{ curso[8] if curso[8] is not none else '-' }}</td>
+                        <td>{{ curso[9] if curso[9] is not none else '-' }}</td>
+                        <td>{{ curso[10] if curso[10] is not none else '-' }}</td>
+                        <td>{{ media_final if media_final is not none else '-' }}</td>
+                        <td>{{ situacao }} </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</body>
+</html>
+```
