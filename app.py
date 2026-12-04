@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from database import *
 from models import Usuario, Administrador, Aluno, Professor
+from calc_notas import calcular_situacao
 
 
 app = Flask(__name__)
@@ -45,8 +46,39 @@ def tela_admin():
 @app.route('/tela_aluno', methods=['GET', 'POST'])
 def tela_aluno():
     if session.get('perfil_usuario') != 'aluno' : return redirect(url_for('login'))
+    nome = session.get('nome_usuario')
+    id_aluno = session.get('id_usuario')
+    cursos = Aluno.buscar_cursos_aluno(id_aluno)
 
-    return render_template('tela_inicial_aluno.html')
+    cursos_com_professores = []
+    for curso in cursos:
+        professor = Usuario.buscar_usuario(curso.id_professor)
+        if professor:
+            curso.nome_professor = professor.nome
+        else:
+            curso.nome_professor = "Professor não encontrado"
+        cursos_com_professores.append(curso)
+
+    return render_template('tela_inicial_aluno.html', cursos = cursos_com_professores, nome = nome)
+
+@app.route('/ver_situacao_academica', methods=['GET', 'POST'])
+def tela_situacao_academica():
+
+    if session.get('perfil_usuario') != 'aluno':
+        return redirect(url_for('login'))
+
+    id_aluno = session.get('id_usuario')
+    nome = session.get('nome_usuario')
+    if request.method == 'POST':
+        id_curso = request.form.get('id_curso')
+
+    curso = Aluno.buscar_detalhes_do_curso(id_aluno, id_curso)
+    media_final, situacao = calcular_situacao(curso[7], curso[8], curso[9], curso[10])
+
+    if not curso:
+        return redirect(url_for('tela_aluno'))
+
+    return render_template('tela_situacao_academica_aluno.html', curso=curso, nome=nome, media_final = media_final, situacao = situacao)
 
 @app.route('/tela_professor', methods=['GET', 'POST'])
 def tela_professor():
@@ -65,11 +97,17 @@ def ver_curso():
 
     curso = Professor.buscar_curso(id_curso)
 
-    if curso.id_professor != session.get('id_usuario'): return "Você não tem permissão para acessar este curso.", 403
+    if curso.id_professor != session.get('id_usuario'): return render_template('tela_detalhes_curso_professor.html', erro = "Você não tem permissão para acessar este curso.")
 
     alunos = Professor.buscar_alunos(id_curso)
+    
+    alunos = [list(aluno) for aluno in alunos] ### Convertendo os alunos da query para uma lista
 
-    return render_template('tela_detalhes_curso.html', curso = curso, alunos = alunos, nome = nome)
+    for aluno in alunos:
+        media, situacao = calcular_situacao(aluno[4], aluno[5], aluno[6], aluno[7])
+        aluno.extend([media, situacao])
+
+    return render_template('tela_detalhes_curso_professor.html', curso = curso, alunos = alunos, nome = nome)
 
 
 
