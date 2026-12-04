@@ -37,6 +37,7 @@ class Usuario:
         return None
 
 
+
 class Administrador(Usuario):
     def __init__(self, id_usuario, nome, login, perfil):
         super().__init__(id_usuario, nome, login, perfil)
@@ -44,6 +45,15 @@ class Administrador(Usuario):
 class Aluno(Usuario):
     def __init__(self, id_usuario, nome, login, perfil):
         super().__init__(id_usuario, nome, login, perfil)
+    @staticmethod
+    def buscar_cursos_aluno(id_usuario):
+        cursos = db.buscando_cursos_de_um_aluno(id_usuario)
+        return [Curso(id_curso, nome, descricao, dia, turno, carga_horaria, id_usuario) for id_curso, nome, descricao, dia, turno, carga_horaria, id_usuario in cursos]
+    @staticmethod
+    def buscar_detalhes_do_curso(id_aluno, id_curso):
+        detalhes_curso=  db.buscar_curso_do_aluno(id_aluno, id_curso)
+        return detalhes_curso
+
 
 class Professor(Usuario):
     def __init__(self, id_usuario, nome, login, perfil):
