@@ -156,6 +156,18 @@ def atualizar_usuario(id_usuario, nome, login, senha):
             return False
         finally:
             conn.close()
+        
+def apagar_usuario(id_usuario):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor() 
+        cursor.execute("DELETE FROM usuario WHERE id_usuario = ?", (id_usuario,))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
 
 def cadastrar_curso(nome, descricao, dia, turno, carga_horaria, id_professor):
     conn = conectar_bd()
@@ -174,24 +186,8 @@ def atualizar_curso(id_curso, nome, descricao, dia, turno, carga_horaria, id_pro
     conn = conectar_bd()
     cursor = conn.cursor()
     try:
-        cursor.execute(
-            """
-            UPDATE curso
-            SET nome = ?, descricao = ?, dia = ?, turno = ?, carga_horaria = ?, id_professor = ?
-            WHERE id_curso = ?
-            """, (nome, descricao, dia, turno, carga_horaria, id_professor, id_curso))
-        conn.commit()
-        return True
-    except Exception:
-        return False
-    finally:
-        conn.close()
-
-def apagar_usuario(id_usuario):
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor() 
-        cursor.execute("DELETE FROM usuario WHERE id_usuario = ?", (id_usuario,))
+        cursor.execute( 
+            """ UPDATE curso SET nome = ?, descricao = ?, dia = ?, turno = ?, carga_horaria = ?, id_professor = ? WHERE id_curso = ? """, (nome, descricao, dia, turno, carga_horaria, id_professor, id_curso))
         conn.commit()
         return True
     except Exception:
@@ -205,6 +201,36 @@ def apagar_curso(id_curso):
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.execute("DELETE FROM curso WHERE id_curso = ?", (id_curso,))
+        conn.commit()
+        return True
+    except Error as e:
+        print(e)
+        return False
+    finally:
+        if conn:
+            conn.close()
+
+def listar_alunos_disponiveis(id_curso): ### Pegando alunos que ainda não tão em um curso específico
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute(
+            """ SELECT id_usuario, nome, login FROM usuario WHERE perfil = 'aluno' AND id_usuario NOT IN (SELECT id_aluno FROM matricula WHERE id_curso = ?) ORDER BY nome """, (id_curso,))
+        return cursor.fetchall()
+    except Error as e:
+        print(e)
+        return []
+    finally:
+        if conn:
+            conn.close()
+
+def matricular_aluno(id_aluno, id_curso):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO matricula (id_aluno, id_curso) VALUES (?, ?)", (id_aluno, id_curso)) ### Vai sem notas por enquanto
         conn.commit()
         return True
     except Error as e:
@@ -256,42 +282,10 @@ def contar_cursos_professor(id_professor):
         if conn:
             conn.close()
 
-def listar_alunos_disponiveis(id_curso):
-    conn = None
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            SELECT id_usuario, nome, login FROM usuario
-            WHERE perfil = 'aluno'
-              AND id_usuario NOT IN (SELECT id_aluno FROM matricula WHERE id_curso = ?)
-            ORDER BY nome
-            """, (id_curso,))
-        return cursor.fetchall()
-    except Error as e:
-        print(e)
-        return []
-    finally:
-        if conn:
-            conn.close()
 
-def matricular_aluno(id_aluno, id_curso):
-    conn = None
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor()
-        cursor.execute("INSERT INTO matricula (id_aluno, id_curso) VALUES (?, ?)", (id_aluno, id_curso))
-        conn.commit()
-        return True
-    except Error as e:
-        print(e)
-        return False
-    finally:
-        if conn:
-            conn.close()
 
 ### Busca as informações dos cursos onde esse professor é o responsável
+
 def buscando_cursos_prof(id_professor):
     try:
         conn = conectar_bd()
@@ -312,14 +306,13 @@ def buscando_alunos_por_curso(id_curso):
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.execute( ### Buscando os usuários do tipo aluno que estão matriculados no curso informado
-                    """ SELECT u.id_usuario, u.nome, u.login, m.id_matricula, m.nota1, m.nota2, m.nota3, m.trab_final
-                        FROM matricula m
-                        JOIN usuario u
-                            ON m.id_aluno = u.id_usuario
-                        WHERE m.id_curso = ?
-                        AND u.perfil = 'aluno'
-                        ORDER BY u.nome
-                    """, (id_curso,))
+                    """ SELECT u.id_usuario, u.nome, u.login, m.id_matricula, m.nota1, m.nota2, m.nota3, m.trab_final 
+                    FROM matricula m 
+                    JOIN usuario u 
+                    ON m.id_aluno = u.id_usuario 
+                    WHERE m.id_curso = ? 
+                    AND u.perfil = 'aluno' 
+                    ORDER BY u.nome """, (id_curso,))
         alunos = cursor.fetchall()
         return alunos
     except Error as e:
@@ -345,9 +338,7 @@ def buscando_cursos_de_um_aluno(id_aluno):
                         ON m.id_curso = c.id_curso
                         JOIN usuario u
                         ON c.id_professor = u.id_usuario
-                        WHERE m.id_aluno = ?
-
-                    """, (id_aluno,))
+                        WHERE m.id_aluno = ? """, (id_aluno,))
         cursos = cursor.fetchall()
         return cursos
     except Error as e:
@@ -370,8 +361,7 @@ def buscar_curso_do_aluno(id_aluno, id_curso):
                         ON c.id_curso = m.id_curso
                         JOIN usuario u
                         ON c.id_professor = u.id_usuario
-                        WHERE m.id_aluno = ? AND c.id_curso = ?
-                    """, (id_aluno, id_curso))
+                        WHERE m.id_aluno = ? AND c.id_curso = ? """, (id_aluno, id_curso))
         curso = cursor.fetchone()
         return curso
     except Error as e:
@@ -387,11 +377,7 @@ def editar_notas_do_aluno(id_aluno, id_curso, nota1, nota2, nota3, trab_final):
         conn = conectar_bd()
         cursor = conn.cursor()
         cursor.execute(
-            """
-            UPDATE matricula
-            SET nota1 = ?, nota2 = ?, nota3 = ?, trab_final = ?
-            WHERE id_aluno = ? AND id_curso = ?
-            """, (nota1, nota2, nota3, trab_final, id_aluno, id_curso))
+            """ UPDATE matricula SET nota1 = ?, nota2 = ?, nota3 = ?, trab_final = ? WHERE id_aluno = ? AND id_curso = ? """, (nota1, nota2, nota3, trab_final, id_aluno, id_curso))
         conn.commit()
         return True
     except Error as e:
@@ -518,3 +504,5 @@ def criar_adm():
     conn = conectar_bd()
     cursor = conn.cursor()
     cursor.execute("INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES ('admin', 'admin@admin.com', 'admin', 'admin')")
+    conn.commit()
+    conn.close()
