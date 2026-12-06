@@ -1,12 +1,175 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="container-fluid px-5 py-3">
+    <div class="d-flex justify-content-between gap-3">
+      <h2>Bem-vindo, {{ nome }}.</h2>
+      <a
+        href="/logout"
+        class="btn btn-outline-primary d-flex align-items-center gap-2"
+        >Sair
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          fill="currentColor"
+          class="bi bi-box-arrow-right"
+          viewBox="0 0 16 16"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"
+          />
+          <path
+            fill-rule="evenodd"
+            d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
+          /></svg
+      ></a>
+    </div>
 
-</head>
-<body>
-    <h1>ADMIN</h1>
-</body>
+    <ul class="nav nav-pills mb-3">
+      <li class="nav-item">
+        <a
+          class="nav-link {{ 'active' if aba == 'usuarios' }}"
+          href="{{ url_for('tela_admin', aba='usuarios') }}"
+          >Usuários</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          class="nav-link {{ 'active' if aba == 'cursos' }}"
+          href="{{ url_for('tela_admin', aba='cursos') }}"
+          >Cursos</a
+        >
+      </li>
+    </ul>
+
+    {% if aba == 'cursos' %}
+    <div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Cursos Cadastrados</h4>
+        <form method="POST" action="{{ url_for('gerenciar_curso') }}">
+          <input type="hidden" name="acao" value="novo_curso" />
+          <button type="submit" class="btn btn-outline-primary">
+            + Novo curso
+          </button>
+        </form>
+      </div>
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for i in cursos %}
+        <div class="col align-items-center">
+          <div class="card h-100 shadow-sm text-center p-1">
+            <div class="card-body pt-2 p-1">
+              <h5 class="card-title mb-1">{{ i.nome }}</h5>
+              <p class="text-muted mb-0">
+                {{ i.dia|capitalize }} · {{ i.turno }} · {{ i.carga_horaria }}h
+              </p>
+            </div>
+            <div
+              class="card-footer bg-transparent border-top-0 d-flex flex-wrap gap-2 justify-content-center"
+            >
+              <form method="POST" action="{{ url_for('gerenciar_curso') }}">
+                <input type="hidden" name="acao" value="buscar_curso" />
+                <input type="hidden" name="id_curso" value="{{ i.id_curso }}" />
+                <button type="submit" class="btn btn-outline-success">
+                  Editar
+                </button>
+              </form>
+
+              <form method="POST" action="{{ url_for('matricular_aluno') }}">
+                <input type="hidden" name="acao" value="abrir_matricula" />
+                <input type="hidden" name="id_curso" value="{{ i.id_curso }}" />
+                <button type="submit" class="btn btn-outline-primary">
+                  Matricular
+                </button>
+              </form>
+
+              <a
+                href="{{ url_for('confirmar_exclusao_curso', id_curso=i.id_curso) }}"
+                class="btn btn-outline-danger"
+                >Apagar</a
+              >
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% else %}
+
+    <div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Usuários Cadastrados</h4>
+        <form method="POST" action="{{ url_for('gerenciar_usuario') }}">
+          <input type="hidden" name="acao" value="novo_usuario" />
+          <button type="submit" class="btn btn-outline-primary">
+            + Novo usuário
+          </button>
+        </form>
+      </div>
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-6 g-2">
+        {% for u in usuarios %}
+        <div class="col">
+          <div
+            class="card h-100 shadow-sm text-center"
+            style="min-height: 18rem"
+          >
+            <div
+              class="card-body d-flex flex-column align-items-center pt-4 px-2"
+            >
+              <div
+                class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fs-3 mb-3"
+                style="width: 64px; height: 64px"
+              >
+                {{ u.nome[0]|upper }}
+              </div>
+              <h5 class="card-title mb-1">{{ u.nome }}</h5>
+              <p class="text-muted small mb-2 text-break">{{ u.login }}</p>
+              <span
+                class="badge {% if u.perfil|string|trim|lower == 'professor' %}bg-primary{% elif u.perfil|string|trim|lower == 'aluno' %}bg-success{% else %}bg-secondary{% endif %}"
+              >
+                {{ u.perfil|capitalize }}
+              </span>
+            </div>
+
+            {% if u.perfil != 'admin' %}
+            <div
+              class="card-footer bg-transparent border-top-0 d-flex flex-column gap-2 pb-3"
+            >
+              <form method="POST" action="{{ url_for('gerenciar_usuario') }}">
+                <input type="hidden" name="acao" value="buscar_usuario" />
+                <input
+                  type="hidden"
+                  name="id_usuario"
+                  value="{{ u.id_usuario }}"
+                />
+                <button
+                  type="submit"
+                  class="btn btn-outline-success btn-sm w-100"
+                >
+                  Editar
+                </button>
+              </form>
+              <a
+                href="{{ url_for('confirmar_exclusao_usuario', id_usuario=u.id_usuario) }}"
+                class="btn btn-outline-danger btn-sm"
+                >Excluir</a
+              >
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </body>
 </html>

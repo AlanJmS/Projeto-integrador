@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="bg-light min-vh-100 d-flex flex-column justify-content-center py-4"
+  >
+    <div class="container">
+      <div class="card shadow-sm p-4 p-md-5">
+        <div
+          class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4"
+        >
+          <div>
+            <h3 class="mb-1">Editar Notas</h3>
+            <p>
+              Curso: <strong>{{ dados[1] }}</strong>
+            </p>
+          </div>
+        </div>
+
+        {% if erro %}
+        <div class="alert alert-danger">{{ erro }}</div>
+        {% endif %}
+
+        <form action="{{ url_for('editar_notas') }}" method="POST">
+          <input type="hidden" name="id_aluno" value="{{ id_aluno }}" />
+          <input type="hidden" name="id_curso" value="{{ id_curso }}" />
+
+          <div class="row g-4">
+            <div class="col-md-6">
+              <label for="nota1" class="form-label">Nota 1</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                class="form-control form-control-lg"
+                id="nota1"
+                name="nota1"
+                value="{{ dados[7] if dados[7] is not none else '' }}"
+                placeholder="0.0"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label for="nota2" class="form-label">Nota 2</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                class="form-control form-control-lg"
+                id="nota2"
+                name="nota2"
+                value="{{ dados[8] if dados[8] is not none else '' }}"
+                placeholder="0.0"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label for="nota3" class="form-label">Nota 3</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                class="form-control form-control-lg"
+                id="nota3"
+                name="nota3"
+                value="{{ dados[9] if dados[9] is not none else '' }}"
+                placeholder="0.0"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label for="trab_final" class="form-label"
+                >Trabalho Final</label
+              >
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                class="form-control form-control-lg"
+                id="trab_final"
+                name="trab_final"
+                value="{{ dados[10] if dados[10] is not none else '' }}"
+                placeholder="0.0"
+              />
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-5">
+            <a
+              href="{{url_for('tela_professor')}}"
+              class="btn btn-light px-4"
+              >Cancelar</a
+            >
+            <button type="submit" class="btn btn-success px-5">
+              Salvar Notas
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

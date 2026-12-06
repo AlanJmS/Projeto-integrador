@@ -1,33 +1,60 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="container py-2">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+<body class="container-fluid px-5 py-3">
+  <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
+    <h2 class="mb-0">Bem-vindo(a), {{ session.get('nome_usuario') }}</h2>
+    <a href="/logout" class="btn btn-outline-primary d-flex align-items-center gap-2">
+      Sair         <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          fill="currentColor"
+          class="bi bi-box-arrow-right"
+          viewBox="0 0 16 16"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"
+          />
+          <path
+            fill-rule="evenodd"
+            d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
+          />
+          </svg>
+    </a>
+  </div>
 
-    <h1>Bem-vindo, {{ nome }}</h1>
-
+  <h4 class="mb-3">Meus cursos</h4>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
     {% for i in cursos %}
-    <div class="card mb-3" style="width: 18rem;">
-        <div class="card-body">
-            <h5 class="card-title">{{ i.nome }}</h5>
-            <p class="card-text">{{ i.descricao }}</p>
+    <div class="col align-items-center">
+      <div class="card h-100 shadow-sm text-center p-1">
+        <div class="card-body pt-2 p-1">
+          <h5 class="card-title mb-1">{{ i.nome }}</h5>
+          <p class="text-muted mb-1">
+            {{ i.dia|capitalize }} · {{ i.turno }} · {{ i.carga_horaria }}h
+          </p>
+          <p class="text-muted small mb-0">Prof. {{ i.nome_professor }}</p>
         </div>
-
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item">Turno: {{ i.turno }}</li>
-            <li class="list-group-item">Dia: {{ i.dia }}</li>
-            <li class="list-group-item">Professor: {{ i.nome_professor }}</li>
-            <li class="list-group-item">Carga horária: {{ i.carga_horaria }} horas</li>
-        </ul>
-        <form action="{{ url_for('tela_situacao_academica') }}" method="POST">
-            <input type="hidden" name="id_curso" value="{{ i.id_curso }}">
-            <button type="submit" class="btn btn-link"> Ver minhas notas </button>
-        </form>
-            </div>
+        <div class="card-footer bg-transparent border-top-0 d-flex gap-2 justify-content-center">
+          <form action="{{ url_for('tela_situacao_academica') }}" method="POST">
+            <input type="hidden" name="id_curso" value="{{ i.id_curso }}" />
+            <button type="submit" class="btn btn-outline-primary">Ver minhas notas</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">Você ainda não está matriculado em nenhum curso.</p>
     {% endfor %}
-
+  </div>
 </body>
 </html>
