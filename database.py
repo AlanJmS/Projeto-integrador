@@ -10,7 +10,6 @@ def conectar_bd():
         print(e)
     return None
 
-
 def autenticar_usuario(login, senha):
     conn = None
     try:
@@ -25,6 +24,22 @@ def autenticar_usuario(login, senha):
     finally:
         if conn:
             conn.close()
+
+def listar_usuarios():
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id_usuario, nome, login, perfil FROM usuario")
+    usuarios = cursor.fetchall()
+    conn.close()
+    return usuarios
+
+def listar_cursos():
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id_curso, nome, descricao, dia, turno, carga_horaria, id_professor FROM curso")
+    cursos = cursor.fetchall()
+    conn.close()
+    return cursos
 
 def buscar_usuario(id_usuario):
     conn = None
@@ -91,20 +106,187 @@ def criar_tabelas():
                                     nota3 REAL CHECK (nota3 IS NULL OR nota3 BETWEEN 0 AND 10),
                                     trab_final REAL CHECK (trab_final IS NULL OR trab_final BETWEEN 0 AND 10),
 
-                                    FOREIGN KEY (id_aluno) REFERENCES usuario(id_usuario),
-
-                                    FOREIGN KEY (id_curso) REFERENCES curso(id_curso),
+                                    FOREIGN KEY (id_aluno) REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+                                    FOREIGN KEY (id_curso) REFERENCES curso(id_curso)     ON DELETE CASCADE,
 
                                     UNIQUE (id_aluno, id_curso)
                                 );
                             """
-
-                            
         cursor = conn.cursor()
         cursor.executescript(sql_create_tables)
         conn.commit()
     except Error as e:
         print(e)
+    finally:
+        if conn:
+            conn.close()
+
+### ADMIN
+
+def cadastrar_usuario(nome, login, senha, perfil):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO usuario (nome, login, senha, perfil) VALUES (? ,? ,? ,?)", (nome, login, senha, perfil))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def atualizar_usuario(id_usuario, nome, login, senha):
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    if senha == "":
+        try:
+            cursor.execute("UPDATE usuario SET nome = ?, login = ? WHERE id_usuario = ?", (nome, login, id_usuario))
+            conn.commit()
+            return True
+        except Exception:
+            return False
+        finally:
+            conn.close()
+    else:
+        try:
+            cursor.execute("UPDATE usuario SET nome = ?, login = ?, senha = ? WHERE id_usuario = ?", (nome, login, senha, id_usuario))
+            conn.commit()
+            return True
+        except Exception:
+            return False
+        finally:
+            conn.close()
+
+def cadastrar_curso(nome, descricao, dia, turno, carga_horaria, id_professor):
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "INSERT INTO curso (nome, descricao, dia, turno, carga_horaria, id_professor) VALUES (?, ?, ?, ?, ?, ?)", (nome, descricao, dia, turno, carga_horaria, id_professor))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def atualizar_curso(id_curso, nome, descricao, dia, turno, carga_horaria, id_professor):
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            UPDATE curso
+            SET nome = ?, descricao = ?, dia = ?, turno = ?, carga_horaria = ?, id_professor = ?
+            WHERE id_curso = ?
+            """, (nome, descricao, dia, turno, carga_horaria, id_professor, id_curso))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def apagar_usuario(id_usuario):
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor() 
+        cursor.execute("DELETE FROM usuario WHERE id_usuario = ?", (id_usuario,))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+def apagar_curso(id_curso):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM curso WHERE id_curso = ?", (id_curso,))
+        conn.commit()
+        return True
+    except Error as e:
+        print(e)
+        return False
+    finally:
+        if conn:
+            conn.close()
+
+def contar_alunos_curso(id_curso):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM matricula WHERE id_curso = ?", (id_curso,))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+        return None
+    finally:
+        if conn:
+            conn.close()
+
+def contar_matriculas_aluno(id_aluno):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM matricula WHERE id_aluno = ?", (id_aluno,))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+        return None
+    finally:
+        if conn:
+            conn.close()
+
+def contar_cursos_professor(id_professor):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM curso WHERE id_professor = ?", (id_professor,))
+        return cursor.fetchone()
+    except Error as e:
+        print(e)
+        return None
+    finally:
+        if conn:
+            conn.close()
+
+def listar_alunos_disponiveis(id_curso):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id_usuario, nome, login FROM usuario
+            WHERE perfil = 'aluno'
+              AND id_usuario NOT IN (SELECT id_aluno FROM matricula WHERE id_curso = ?)
+            ORDER BY nome
+            """, (id_curso,))
+        return cursor.fetchall()
+    except Error as e:
+        print(e)
+        return []
+    finally:
+        if conn:
+            conn.close()
+
+def matricular_aluno(id_aluno, id_curso):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO matricula (id_aluno, id_curso) VALUES (?, ?)", (id_aluno, id_curso))
+        conn.commit()
+        return True
+    except Error as e:
+        print(e)
+        return False
     finally:
         if conn:
             conn.close()
@@ -177,7 +359,6 @@ def buscando_cursos_de_um_aluno(id_aluno):
 
 def buscar_curso_do_aluno(id_aluno, id_curso):
     conn = None
-
     try:
         conn = conectar_bd()
         cursor = conn.cursor()
@@ -193,16 +374,32 @@ def buscar_curso_do_aluno(id_aluno, id_curso):
                     """, (id_aluno, id_curso))
         curso = cursor.fetchone()
         return curso
-
     except Error as e:
         print(e)
         return None
-
     finally:
         if conn:
             conn.close()
 
-### Scripts de criação dos dados utilizados na aplicação
+def editar_notas_do_aluno(id_aluno, id_curso, nota1, nota2, nota3, trab_final):
+    conn = None
+    try:
+        conn = conectar_bd()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            UPDATE matricula
+            SET nota1 = ?, nota2 = ?, nota3 = ?, trab_final = ?
+            WHERE id_aluno = ? AND id_curso = ?
+            """, (nota1, nota2, nota3, trab_final, id_aluno, id_curso))
+        conn.commit()
+        return True
+    except Error as e:
+        print(e)
+        return False
+    finally:
+        if conn:
+            conn.close()
 
 ### Populando a tabela de cursos com os cursos informados na documentação
 
@@ -311,24 +508,13 @@ def criar_matriculas():
                                 ((SELECT id_usuario FROM usuario WHERE login = 'mariana.dias@aluno.com'), 6, NULL, 6.5, NULL, NULL);
                         """)
         conn.commit()
-
     except Error as e:
         print(e)
     finally:
         if conn:
             conn.close()
 
-def criar_usuarios_iniciais():
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor()
-        cursor.execute("INSERT OR IGNORE INTO usuario (id_usuario, login, senha, nome, perfil) VALUES (99, 'admin@admin.com','admin', 'adm', 'admin')")
-        cursor.execute("INSERT OR IGNORE INTO usuario (id_usuario, login, senha, nome, perfil) VALUES (98, 'ol@prof.com','professor','professor_1', 'professor')")
-        cursor.execute("INSERT OR IGNORE INTO usuario (id_usuario, login, senha, nome, perfil) VALUES (97, 'clovis@aluno.com','aluno', 'clovis', 'aluno')")
-        conn.commit()
-    except Error as e:
-        print(e)
-    finally:
-        if conn:
-            conn.close()
-
+def criar_adm():
+    conn = conectar_bd()
+    cursor = conn.cursor()
+    cursor.execute("INSERT OR IGNORE INTO usuario (nome, login, senha, perfil) VALUES ('admin', 'admin@admin.com', 'admin', 'admin')")
